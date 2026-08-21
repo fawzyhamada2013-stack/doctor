@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة دكتور AI - الاستشاري الطبي الذكي</title>
+    <style>
+        :root {
+            --primary: #0284c7;
+            --primary-dark: #0369a1;
+            --bg-color: #f0f9ff;
+            --chat-bg: #ffffff;
+            --user-msg: #e0f2fe;
+            --bot-msg: #f1f5f9;
+            --text-color: #1e293b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            height: 92vh;
+            background: var(--chat-bg);
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 15px 20px;
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: bold;
+        }
+
+        .api-config {
+            background: #fef3c7;
+            padding: 10px 15px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+
+        .api-config input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #d97706;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        .chat-box {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            line-height: 1.6;
+            font-size: 0.95rem;
+            white-space: pre-wrap;
+        }
+
+        .user-message {
+            align-self: flex-end;
+            background: var(--user-msg);
+            color: #0369a1;
+            border-bottom-left-radius: 2px;
+        }
+
+        .bot-message {
+            align-self: flex-start;
+            background: var(--bot-msg);
+            color: var(--text-color);
+            border-bottom-right-radius: 2px;
+            border-left: 4px solid var(--primary);
+        }
+
+        .disclaimer {
+            background: #fef2f2;
+            color: #991b1b;
+            padding: 6px 12px;
+            font-size: 0.75rem;
+            text-align: center;
+            border-top: 1px solid #fee2e2;
+        }
+
+        .preview-area {
+            padding: 10px 15px;
+            display: none;
+            align-items: center;
+            gap: 10px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .preview-area img {
+            max-height: 50px;
+            border-radius: 6px;
+        }
+
+        .input-area {
+            padding: 12px 15px;
+            background: #ffffff;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        textarea {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            resize: none;
+            height: 45px;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .file-btn {
+            background: #e2e8f0;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        input[type="file"] { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>🩺 منصة دكتور AI - المساعد التشخيصي الذكي</header>
+
+    <div class="api-config">
+        <label>مفتاح API الخاص بك:</label>
+        <input type="password" id="apiKey" placeholder="ضع المفتاح هنا (يبدأ بـ AQ...)" onchange="saveKey()">
+    </div>
+
+    <div class="chat-box" id="chatBox">
+        <div class="message bot-message">
+أهلاً بك! أنا <b>دكتور AI</b>. 
+
+يمكنني مساعدتك في:
+1. تحليل وتفسير صور الأشعة والتحاليل الطبية والروشتات.
+2. تقييم الأعراض والأدوية وتوضيح دواعي الاستعمال والجرعات الاسترشادية.
+
+<i>ضع مفتاح الـ API في الخانة الصفراء بالأعلى لبدء المحادثة.</i>
+        </div>
+    </div>
+
+    <div class="preview-area" id="previewArea">
+        <img id="imagePreview" src="" alt="معاينة">
+        <span style="font-size: 0.85rem; color: #64748b;">تم إرفاق صورة/أشعة</span>
+        <button onclick="clearImage()" style="margin-right: auto; background: none; border: none; color: red; cursor: pointer;">✕ إلغاء</button>
+    </div>
+
+    <div class="disclaimer">
+        ⚠️ تنبيه: المنصة للاسترشاد والتثقيف الطبي فقط ولا تستبدل الفحص الإكلينيكي لدى الطبيب المختص.
+    </div>
+
+    <div class="input-area">
+        <label class="file-btn" title="إرفاق أشعة أو تحليل">
+            📷
+            <input type="file" id="imageInput" accept="image/*" onchange="handleImageUpload(event)">
+        </label>
+        <textarea id="userInput" placeholder="اسأل عن عرض، دواء، أو أرفق صورة أشعة..."></textarea>
+        <button class="btn" onclick="sendMessage()">إرسال</button>
+    </div>
+</div>
+
+<script>
+    let selectedImageBase64 = null;
+
+    window.onload = function() {
+        const savedKey = localStorage.getItem('doctor_ai_key');
+        if (savedKey) {
+            document.getElementById('apiKey').value = savedKey;
+        }
+    };
+
+    function saveKey() {
+        const key = document.getElementById('apiKey').value.trim();
+        localStorage.setItem('doctor_ai_key', key);
+    }
+
+    const MEDICAL_PROMPT = `
+أنت "دكتور AI"، استشاري طبي خبير. دورك تقديم تشخيصات استرشادية، تحليلات للأعراض، قراءة صور الأشعة (X-Ray, MRI) والمستندات الطبية، وشرح الأدوية وجرعاتها بلغة عربية طبية سهلة ودقيقة.
+`;
+
+    function handleImageUpload(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                selectedImageBase64 = e.target.result.split(',')[1];
+                document.getElementById('imagePreview').src = e.target.result;
+                document.getElementById('previewArea').style.display = 'flex';
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function clearImage() {
+        selectedImageBase64 = null;
+        document.getElementById('imageInput').value = '';
+        document.getElementById('previewArea').style.display = 'none';
+    }
+
+    async function sendMessage() {
+        const apiKey = document.getElementById('apiKey').value.trim();
+        const userInput = document.getElementById('userInput').value.trim();
+        const chatBox = document.getElementById('chatBox');
+
+        if (!apiKey) {
+            alert('يرجى إدخال مفتاح API في الخانة بالأعلى أولاً.');
+            return;
+        }
+
+        if (!userInput && !selectedImageBase64) return;
+
+        const userDiv = document.createElement('div');
+        userDiv.className = 'message user-message';
+        userDiv.textContent = userInput || "(مرفق صورة/مستند طبي)";
+        chatBox.appendChild(userDiv);
+
+        document.getElementById('userInput').value = '';
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        const loadingDiv = document.createElement('div');
+        loadingDiv.className = 'message bot-message';
+        loadingDiv.textContent = 'جاري تحليل المستندات والبيانات الطبية... 🩺';
+        chatBox.appendChild(loadingDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        try {
+            const responseText = await callGemini(apiKey, userInput, selectedImageBase64);
+            loadingDiv.innerHTML = responseText.replace(/\n/g, '<br>');
+        } catch (error) {
+            loadingDiv.textContent = 'حدث خطأ: ' + error.message;
+            loadingDiv.style.color = 'red';
+        }
+
+        clearImage();
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function callGemini(apiKey, promptText, imageBase64) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+        const parts = [{ text: `${MEDICAL_PROMPT}\n\nطلب المريض: ${promptText}` }];
+
+        if (imageBase64) {
+            parts.push({
+                inline_data: { mime_type: "image/jpeg", data: imageBase64 }
+            });
+        }
+
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: parts }] })
+        });
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error?.message || 'تأكد من صحة مفتاح API');
+        return data.candidates[0].content.parts[0].text;
+    }
+</script>
+
+</body>
+</html>
